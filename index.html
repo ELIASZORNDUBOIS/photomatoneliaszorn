@@ -1,0 +1,413 @@
+
+<div id="booth">
+
+  <header class="header">
+    <span>PHOTO</span>
+    <span>01 / 01</span>
+  </header>
+
+  <main>
+    <section id="cameraScreen">
+
+      <div class="photo-frame">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="countdown" class="countdown hidden"></div>
+        <div id="cameraError" class="camera-error hidden">
+          <p>Caméra indisponible.</p>
+          <button id="retryButton">RÉESSAYER</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <span class="instruction" id="instruction">
+          Regardez l'objectif.
+        </span>
+
+        <button id="captureButton" disabled>
+          PRENDRE LA PHOTO
+          <span>→</span>
+        </button>
+      </div>
+
+    </section>
+
+    <section id="resultScreen" class="hidden">
+
+      <div class="photo-frame result-frame">
+        <canvas id="portrait" width="600" height="800"></canvas>
+      </div>
+
+      <div class="result-info">
+        <span>PORTRAIT</span>
+        <span id="date"></span>
+      </div>
+
+      <div class="controls">
+        <button id="againButton">
+          RECOMMENCER
+          <span>↻</span>
+        </button>
+
+        <button id="printButton" class="print-button">
+          IMPRIMER
+          <span>↗</span>
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    <span>PHOTO AUTOMATIQUE</span>
+  </footer>
+
+</div>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f4f4f1;
+  color: #111;
+  font-family: Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#booth {
+  width: 100%;
+  max-width: 520px;
+  min-height: 100vh;
+  margin: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #111;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #dededb;
+  margin: 24px 0;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: grayscale(1) contrast(1.12);
+}
+
+#portrait {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.25);
+  color: white;
+  font-size: 100px;
+  font-weight: 400;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.instruction {
+  font-size: 13px;
+  margin-bottom: 5px;
+  color: #555;
+}
+
+button {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 18px;
+  border: 1px solid #111;
+  background: #111;
+  color: white;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+button:active {
+  opacity: .7;
+}
+
+.print-button {
+  background: transparent;
+  color: #111;
+}
+
+.result-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 500;
+  margin: 0 0 25px;
+}
+
+.camera-error {
+  position: absolute;
+  inset: 0;
+  background: #eee;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  font-size: 13px;
+}
+
+.camera-error button {
+  width: auto;
+  min-height: 44px;
+}
+
+footer {
+  padding-top: 16px;
+  margin-top: 25px;
+  border-top: 1px solid #111;
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: #666;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  #booth {
+    padding: 0;
+    min-height: 0;
+  }
+
+  .header, footer, .controls, .result-info {
+    display: none !important;
+  }
+
+  #cameraScreen {
+    display: none !important;
+  }
+
+  #resultScreen {
+    display: block !important;
+  }
+
+  .result-frame {
+    width: 100%;
+    margin: 0;
+    background: white;
+  }
+}
+</style>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('portrait');
+const ctx = canvas.getContext('2d');
+
+const cameraScreen = document.getElementById('cameraScreen');
+const resultScreen = document.getElementById('resultScreen');
+
+const captureButton = document.getElementById('captureButton');
+const againButton = document.getElementById('againButton');
+const printButton = document.getElementById('printButton');
+const retryButton = document.getElementById('retryButton');
+
+const countdown = document.getElementById('countdown');
+const cameraError = document.getElementById('cameraError');
+
+let cameraStream = null;
+let takingPhoto = false;
+
+function showScreen(screen) {
+  cameraScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  screen.classList.remove('hidden');
+}
+
+async function startCamera() {
+  cameraError.classList.add('hidden');
+  captureButton.disabled = true;
+
+  try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Caméra indisponible.');
+    }
+
+    if (!cameraStream) {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 1600 }
+        },
+        audio: false
+      });
+
+      video.srcObject = cameraStream;
+    }
+
+    await video.play();
+
+    if (video.readyState < 2) {
+      await new Promise(resolve => {
+        video.addEventListener('loadeddata', resolve, {
+          once: true
+        });
+      });
+    }
+
+    captureButton.disabled = false;
+    showScreen(cameraScreen);
+
+  } catch (error) {
+    console.error(error);
+    cameraError.classList.remove('hidden');
+  }
+}
+
+function drawPortrait() {
+  const sw = video.videoWidth;
+  const sh = video.videoHeight;
+
+  if (!sw || !sh) return false;
+
+  const ratio = canvas.width / canvas.height;
+  const sourceRatio = sw / sh;
+
+  let cw, ch, cx, cy;
+
+  if (sourceRatio > ratio) {
+    ch = sh;
+    cw = sh * ratio;
+    cx = (sw - cw) / 2;
+    cy = 0;
+  } else {
+    cw = sw;
+    ch = sw / ratio;
+    cx = 0;
+    cy = (sh - ch) / 2;
+  }
+
+  ctx.save();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.filter = 'grayscale(1) contrast(1.3)';
+
+  ctx.drawImage(
+    video,
+    cx, cy, cw, ch,
+    0, 0, canvas.width, canvas.height
+  );
+
+  ctx.restore();
+
+  return true;
+}
+
+async function takePortrait() {
+  if (takingPhoto || !cameraStream) return;
+
+  takingPhoto = true;
+  captureButton.disabled = true;
+
+  countdown.classList.remove('hidden');
+
+  try {
+    for (let n = 3; n >= 1; n--) {
+      countdown.textContent = n;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    countdown.textContent = '';
+    await new Promise(resolve => setTimeout(resolve, 150));
+
+    if (drawPortrait()) {
+      const now = new Date();
+
+      document.getElementById('date').textContent =
+        now.toLocaleDateString('fr-FR') + ' · ' +
+        now.toLocaleTimeString('fr-FR', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+      showScreen(resultScreen);
+    }
+
+  } finally {
+    countdown.classList.add('hidden');
+    takingPhoto = false;
+    captureButton.disabled = false;
+  }
+}
+
+captureButton.addEventListener('click', takePortrait);
+
+againButton.addEventListener('click', () => {
+  showScreen(cameraScreen);
+});
+
+retryButton.addEventListener('click', startCamera);
+
+printButton.addEventListener('click', () => {
+  window.print();
+});
+
+window.addEventListener('load', startCamera);
+</script>
